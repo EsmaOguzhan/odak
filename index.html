@@ -687,17 +687,28 @@ async function pull(){
   cache=stats();WK=week();SK=streak();lastSig='';applyTheme();render();tick();listSess();
   if(VIEW==='j'){renderCal();renderDay()}
 }
+const QK=u=>'odak:q:'+u;
+function wipeCache(){for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('odak:day:')===0)localStorage.removeItem(k)}}
+/* Sunucuya henüz yazılamamış kayıtlar kaybolmasın: çıkışta kullanıcıya özel saklanır, girişte geri yüklenir */
+function stashQ(uid){
+  if(!uid)return;
+  try{const old=JSON.parse(localStorage.getItem(QK(uid))||'[]');const all=old.concat(Q);if(all.length)localStorage.setItem(QK(uid),JSON.stringify(all))}catch(e){}
+  Q=[];saveQ();
+}
 async function onSession(s){
-  if(!s){CL.ok=false;CL.uid=null;GR=null;wasLive=false;$('#me').textContent='Giriş yap';return}
+  if(!s){
+    if(CL.uid){stashQ(CL.uid);wipeCache();try{localStorage.removeItem('odak:uid')}catch(e){}}
+    CL.ok=false;CL.uid=null;GR=null;wasLive=false;$('#me').textContent='Giriş yap';
+    try{cache=stats();WK=week();SK=streak();lastSig='';render();tick();listSess();renderTeam()}catch(e){}
+    return;
+  }
   if(CL.uid===s.user.id)return;
   let prev=null;try{prev=localStorage.getItem('odak:uid')}catch(e){}
-  if(prev&&prev!==s.user.id){
-    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&(k.indexOf('odak:day:')===0||k==='odak:q'||k==='odak:mig'))localStorage.removeItem(k)}
-    Q=[];
-  }
+  if(prev&&prev!==s.user.id){stashQ(prev);wipeCache()}
   try{localStorage.setItem('odak:uid',s.user.id)}catch(e){}
+  try{const sv=JSON.parse(localStorage.getItem(QK(s.user.id))||'[]');if(sv.length){Q=sv.concat(Q);saveQ()}localStorage.removeItem(QK(s.user.id))}catch(e){}
   CL.uid=s.user.id;CL.email=s.user.email;CL.ok=true;CL.name=(s.user.user_metadata&&s.user.user_metadata.full_name)||'';
-  $('#me').textContent=(s.user.user_metadata&&s.user.user_metadata.full_name)||'Hesabım';
+  $('#me').textContent=CL.name||'Hesabım';
   try{await flush();await pull();loadTeam()}catch(e){toast('Sunucudan okunamadı: '+(e.message||e))}
   $('#me').textContent=CL.name||'Hesabım';
 }
