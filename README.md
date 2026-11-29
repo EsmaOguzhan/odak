@@ -18,3 +18,8 @@ Klasör düz statik bir site, build gerekmez. Vercel, Netlify ya da Cloudflare P
 - iPhone'da ekran kilitlenince tarayıcı sesi durdurabilir; zamanlayıcı çalışırken ekran uyanık tutulur.
 - "Ortak" sekmesi, bu Supabase projesine kayıtlı herkesin toplam sürelerini gösterir. Kapalı bir grup istiyorsan kayıtları (Authentication → Sign In) sınırla.
 - Anahtar yoksa uygulama yerel modda çalışır (veri yalnızca o cihazda).
+
+## Giriş ve gruplar (isim + şifre)
+- Giriş yalnızca kullanıcı adı ve şifre ile yapılır. `signup` Edge Function'ı isimden sahte bir e-posta türetip onaylı hesap açar (kaynak: `supabase/functions/signup/index.ts`).
+- Gruplar `create_group`, `join_group`, `leave_group`, `my_groups`, `group_totals` SQL fonksiyonlarıyla çalışır; tablolara doğrudan erişim kapalıdır.
+- Şifre sıfırlama yoktur (e-posta olmadığı için). Şifreyi unutan yeni isimle kayıt olur.

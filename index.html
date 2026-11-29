@@ -129,6 +129,12 @@ button.warn{border-color:rgba(248,113,113,.45);color:#fca5a5;font-size:12px;alig
 .en small,#tl>small{color:var(--muted);font-size:12px}
 .pr{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
 .pr small{color:var(--muted);font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px;box-shadow:0 0 8px #34d399;vertical-align:middle}
+.gc{border:1px solid var(--line);border-radius:var(--brad,14px);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.gc .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.gc code{font-size:13px;letter-spacing:.12em;color:var(--a3)}
+#vm input{flex:1;min-width:0;font:inherit;color:var(--fg);background:rgba(var(--ar),.08);border:1px solid var(--line);border-radius:var(--rad,12px);padding:9px 12px}
+#au input{font:inherit;color:var(--fg);background:rgba(var(--ar),.08);border:1px solid var(--line);border-radius:var(--rad,12px);padding:9px 12px;min-width:0;flex:1}
 .pb{height:6px;border-radius:99px;background:rgba(var(--ar),.16);overflow:hidden}
 .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--a2),var(--a3))}
 .ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(var(--bgr),.72);backdrop-filter:blur(8px);padding:16px}
@@ -255,9 +261,13 @@ html[data-ring="gizli"] .track,html[data-ring="gizli"] .prog{display:none}
   </section>
 </div>
 <section class="card col" id="vm" hidden>
-  <div class="lh"><div><b>Ortak görünüm</b><small>Herkesin verisi kendine özel kalır, burada yalnızca toplamlar paylaşılır</small></div></div>
+  <div class="lh"><div><b>Gruplar</b><small>Grubundakiler birbirinin çalışma süresini görür. Seans ve günlük notların sana özel kalır</small></div></div>
+  <div class="col" id="gform">
+    <div class="row left"><input id="gnm" maxlength="30" placeholder="Yeni grup adı"><button id="gmk" class="sel">Grup kur</button></div>
+    <div class="row left"><input id="gcd" maxlength="12" placeholder="Grup kodu" autocapitalize="characters"><button id="gjn">Koda katıl</button></div>
+    <p class="hint" id="gmsg"></p>
+  </div>
   <div class="col" id="tm"></div>
-  <p class="hint">Bu kuruluma kayıtlı herkes burada yalnızca toplam sürelerini paylaşır. Seans ve günlük kayıtların sana özel kalır.</p>
 </section>
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="mh">
   <div class="md card">
@@ -274,10 +284,10 @@ html[data-ring="gizli"] .track,html[data-ring="gizli"] .prog{display:none}
   <div class="md card">
     <b id="ah">Giriş yap</b>
     <div class="col" id="ain">
-      <label class="fl"><span>E-posta</span><input id="aem" type="email" autocomplete="email"></label>
-      <label class="fl"><span>Şifre</span><input id="apw" type="password" autocomplete="current-password"></label>
+      <p class="hint">Yalnızca isim ve şifre. E-posta gerekmez. Yeni isim seçersen "Kayıt ol"a bas, kayıtlıysan "Giriş yap".</p>
+      <label class="fl"><span>İsim</span><div class="row left"><input id="aem" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"><button id="arn" type="button">Rastgele</button></div></label>
+      <label class="fl"><span>Şifre (en az 6 karakter)</span><input id="apw" type="password" autocomplete="current-password"></label>
       <div class="row"><button id="ali" class="sel">Giriş yap</button><button id="asu">Kayıt ol</button></div>
-      <button id="agg">Google ile devam et</button>
     </div>
     <div class="col" id="aout" hidden>
       <p class="hint" id="aww"></p>
@@ -467,7 +477,7 @@ function tick(){
 function toggle(){
   if(S.running){S.acc=elapsed();S.running=false}
   else{init();S.msg='';S.t0=Date.now();S.running=true}
-  sync();render();tick();
+  sync();render();tick();setTimeout(livePing,0);
 }
 function finish(auto){
   setTimeout(()=>{WK=week();SK=streak();lastSig='';progress();listSess()},0);
@@ -482,7 +492,7 @@ function finish(auto){
     if(ph==='focus'){S.phase='break';S.t0=Date.now();S.running=true}
     else{S.phase='focus';S.msg='Mola bitti'}
   }else if(ph==='break')S.phase='focus';
-  sync();render();tick();
+  sync();render();tick();setTimeout(livePing,0);
 }
 
 /* ---------- arayüz ---------- */
@@ -646,7 +656,7 @@ async function pull(){
     sb.from('focus_sessions').select('id,ended_at,duration_minutes,category,frequency_used').eq('mode','odak').order('ended_at').limit(10000),
     sb.from('journal_entries').select('session_id,entry_date,title,content,mood,tags,created_at').order('created_at').limit(10000)]);
   if(ss.error||jn.error)throw(ss.error||jn.error);
-  const p=pr.data||{};CL.name=p.display_name||CL.email;CL.token=p.calendar_token;
+  const p=pr.data||{};CL.name=p.display_name||CL.name;CL.token=p.calendar_token;
   const st=p.settings;
   if(st&&Object.keys(st).length){KEYS.forEach(k=>{if(k in st)S[k]=st[k]});S.car=Math.min(250,Math.max(150,S.car));
     try{const o={};KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem('odak:set2',JSON.stringify(o))}catch(e){}}
@@ -678,7 +688,7 @@ async function pull(){
   if(VIEW==='j'){renderCal();renderDay()}
 }
 async function onSession(s){
-  if(!s){CL.ok=false;CL.uid=null;$('#me').textContent='Giriş yap';return}
+  if(!s){CL.ok=false;CL.uid=null;GR=null;wasLive=false;$('#me').textContent='Giriş yap';return}
   if(CL.uid===s.user.id)return;
   let prev=null;try{prev=localStorage.getItem('odak:uid')}catch(e){}
   if(prev&&prev!==s.user.id){
@@ -686,8 +696,8 @@ async function onSession(s){
     Q=[];
   }
   try{localStorage.setItem('odak:uid',s.user.id)}catch(e){}
-  CL.uid=s.user.id;CL.email=s.user.email;CL.ok=true;
-  $('#me').textContent=(s.user.email||'').split('@')[0]||'Hesabım';
+  CL.uid=s.user.id;CL.email=s.user.email;CL.ok=true;CL.name=(s.user.user_metadata&&s.user.user_metadata.full_name)||'';
+  $('#me').textContent=(s.user.user_metadata&&s.user.user_metadata.full_name)||'Hesabım';
   try{await flush();await pull();loadTeam()}catch(e){toast('Sunucudan okunamadı: '+(e.message||e))}
   $('#me').textContent=CL.name||'Hesabım';
 }
@@ -695,41 +705,106 @@ async function start(){
   if(!sb){$('#me').textContent='Yerel mod';return}
   sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onSession(s),0)});
 }
-async function loadTeam(){const r=await sb.from('team_totals').select('*');if(!r.error){TEAM=r.data;renderTeam()}}
+let GR=null,gBusy=false;
+async function loadGroups(){
+  if(!sb||!CL.ok||gBusy)return;gBusy=true;
+  try{
+    const g=await sb.rpc('my_groups');if(g.error)throw g.error;
+    const res=await Promise.all(g.data.map(x=>sb.rpc('group_totals',{p_group:x.id})));
+    GR=g.data.map((x,i)=>({g:x,rows:res[i].error?[]:res[i].data}));renderTeam();
+  }catch(e){$('#gmsg').textContent='Gruplar okunamadı: '+(e.message||e)}
+  gBusy=false;
+}
+const loadTeam=loadGroups;
 function renderTeam(){
-  const el=$('#tm');el.innerHTML='';
-  if(!CL.ok){el.textContent='Ortak görünüm için giriş yap.';return}
-  if(!TEAM||!TEAM.length){el.textContent='Henüz ortak veri yok.';return}
-  const rows=TEAM.slice().sort((a,b)=>b.total_minutes-a.total_minutes),max=Math.max(1,...rows.map(r=>+r.total_minutes));
-  const sum=document.createElement('p');sum.className='hint';sum.textContent='Ekip toplamı: '+fmtH(rows.reduce((t,r)=>t+r.total_minutes*60,0));el.appendChild(sum);
-  rows.forEach(r=>{
-    const row=document.createElement('div'),nm=document.createElement('b'),sm=document.createElement('small'),w=document.createElement('div'),bar=document.createElement('i');
-    row.className='pr';nm.textContent=(r.display_name||'Kişi')+(r.id===CL.uid?' (sen)':'');
-    sm.textContent='Toplam '+fmtH(r.total_minutes*60)+' · Bugün '+fmtH(r.today_minutes*60)+' · Hafta '+fmtH(r.week_minutes*60);
-    w.className='pb';bar.style.width=Math.round(r.total_minutes/max*100)+'%';w.appendChild(bar);
-    row.append(nm,sm,w);el.appendChild(row);
+  const el=$('#tm');el.innerHTML='';$('#gform').hidden=!CL.ok;
+  if(!CL.ok){el.textContent='Gruplar için giriş yap.';return}
+  if(!GR){el.textContent='Yükleniyor…';return}
+  if(!GR.length){el.innerHTML='<p class="hint">Henüz bir grubun yok. Yukarıdan grup kur ya da arkadaşının verdiği kodla katıl.</p>';return}
+  GR.forEach(({g,rows})=>{
+    const c=document.createElement('div');c.className='gc';
+    const rs=rows.slice().sort((a,b)=>b.total_minutes-a.total_minutes),max=Math.max(1,...rs.map(r=>+r.total_minutes));
+    const h=document.createElement('div');h.className='gh';
+    const t=document.createElement('b');t.textContent=g.name;
+    const cd=document.createElement('code');cd.textContent=g.code;
+    const cp=document.createElement('button');cp.textContent='Kodu kopyala';
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(g.code);toast('Kod kopyalandı: '+g.code)}catch(e){toast('Kod: '+g.code)}};
+    const lv=document.createElement('button');lv.textContent='Ayrıl';let arm=0;
+    lv.onclick=async()=>{
+      if(!arm){arm=setTimeout(()=>{arm=0;lv.textContent='Ayrıl'},3500);lv.textContent='Emin misin?';return}
+      clearTimeout(arm);const r=await sb.rpc('leave_group',{p_group:g.id});if(r.error)toast(r.error.message);else loadGroups()};
+    const bx=document.createElement('div');bx.className='row left';bx.append(cd,cp,lv);
+    h.append(t,bx);c.appendChild(h);
+    const sm=document.createElement('p');sm.className='hint';
+    sm.textContent=rs.length+' kişi · Grup toplamı '+fmtH(rs.reduce((x,r)=>x+r.total_minutes*60,0));c.appendChild(sm);
+    rs.forEach(r=>{
+      const row=document.createElement('div'),nm=document.createElement('b'),s2=document.createElement('small'),w=document.createElement('div'),bar=document.createElement('i');
+      row.className='pr';
+      if(r.live){const d=document.createElement('span');d.className='dot';d.title='Şu an çalışıyor';nm.appendChild(d)}
+      nm.appendChild(document.createTextNode((r.display_name||'Kişi')+(r.user_id===CL.uid?' (sen)':'')+(r.live?' · çalışıyor':'')));
+      s2.textContent='Toplam '+fmtH(r.total_minutes*60)+' · Bugün '+fmtH(r.today_minutes*60)+' · Hafta '+fmtH(r.week_minutes*60);
+      w.className='pb';bar.style.width=Math.round(r.total_minutes/max*100)+'%';w.appendChild(bar);
+      row.append(nm,s2,w);c.appendChild(row);
+    });
+    el.appendChild(c);
   });
 }
+async function gAct(fn,args,ok){
+  $('#gmsg').textContent='';const r=await sb.rpc(fn,args);
+  if(r.error){$('#gmsg').textContent=r.error.message;return}
+  $('#gmsg').textContent=ok(r.data&&r.data[0]);$('#gnm').value='';$('#gcd').value='';loadGroups();
+}
+$('#gmk').onclick=()=>{if(sb&&CL.ok)gAct('create_group',{p_name:$('#gnm').value},g=>'Grup kuruldu. Kod: '+g.code+' (arkadaşlarına ver)')};
+$('#gjn').onclick=()=>{if(sb&&CL.ok)gAct('join_group',{p_code:$('#gcd').value},g=>'"'+g.name+'" grubuna katıldın')};
+setInterval(()=>{if(VIEW==='m'&&CL.ok&&!document.hidden)loadGroups()},30000);
+/* canlı durum: çalışırken grup arkadaşları seni "çalışıyor" görür */
+let wasLive=false;
+async function livePing(){
+  if(!sb||!CL.ok)return;
+  const on=S.running&&S.phase==='focus';
+  if(!on&&!wasLive)return;
+  try{await sb.from('profiles').update({live_until:on?new Date(Date.now()+90000).toISOString():null}).eq('id',CL.uid);wasLive=on}catch(e){}
+}
+setInterval(livePing,30000);
 $('#me').onclick=()=>{
   const li=CL.ok;
   $('#ain').hidden=li;$('#aout').hidden=!li;$('#ah').textContent=li?'Hesabım':'Giriş yap';$('#amsg').textContent=sb?'':'Sunucu ayarlı değil (config.js).';
   if(li){
-    $('#aww').textContent=CL.email||'';const a=$('#acal');
+    $('#aww').textContent='İsim: '+(CL.name||'');const a=$('#acal');
     if(CL.token){const u=new URL(CFG.url).host+'/functions/v1/calendar?token='+CL.token;a.href='webcal://'+u;a.hidden=false;const g=$('#agcal');g.href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent('webcal://'+u);g.hidden=false;$('#acu').textContent='https://'+u}
     else{a.hidden=true;$('#agcal').hidden=true;$('#acu').textContent=''}
   }
   $('#au').hidden=false;
 };
 $('#acl').onclick=()=>{$('#au').hidden=true};
-const cred=()=>({email:$('#aem').value.trim(),password:$('#apw').value});
-$('#ali').onclick=async()=>{if(!sb)return;const r=await sb.auth.signInWithPassword(cred());$('#amsg').textContent=r.error?r.error.message:'';if(!r.error)$('#au').hidden=true};
-$('#asu').onclick=async()=>{
-  if(!sb)return;const r=await sb.auth.signUp(Object.assign(cred(),{options:{emailRedirectTo:location.origin+location.pathname}}));
-  if(r.error){$('#amsg').textContent=r.error.message;return}
-  if(r.data.session)$('#au').hidden=true;else $('#amsg').textContent='Kayıt tamam. E-postana gelen onay bağlantısına tıkla, sonra giriş yap.';
+const nameKey=n=>n.trim().replace(/\s+/g,' ').toLowerCase();
+async function mailOf(n){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('odak:'+nameKey(n)));return 'u'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)+'@odak-kullanici.com'}
+const ADJ=['Sakin','Hızlı','Cesur','Neşeli','Gizli','Parlak','Minik','Uykucu','Zeki','Tatlı','Çılgın','Usta'],ANI=['Panda','Tilki','Baykuş','Kaplan','Penguen','Kurt','Tavşan','Ejderha','Kedi','Ayı','Yunus','Kartal'];
+$('#arn').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];$('#aem').value=r(ADJ)+r(ANI)+(10+Math.floor(Math.random()*90))};
+const amsg=t=>{$('#amsg').textContent=t};
+function authErr(m){return /invalid login|invalid credentials/i.test(m)?'İsim ya da şifre yanlış':m}
+async function doLogin(n,pw){
+  const r=await sb.auth.signInWithPassword({email:await mailOf(n),password:pw});
+  if(r.error){amsg(authErr(r.error.message));return false}
+  amsg('');$('#au').hidden=true;return true;
+}
+$('#ali').onclick=async()=>{
+  if(!sb)return;const n=$('#aem').value,pw=$('#apw').value;
+  if(nameKey(n).length<2||!pw){amsg('İsim ve şifreyi yaz');return}
+  amsg('Giriş yapılıyor…');await doLogin(n,pw);
 };
-$('#agg').hidden=!CFG.google;
-$('#agg').onclick=()=>{if(sb)sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})};
+$('#asu').onclick=async()=>{
+  if(!sb)return;const n=$('#aem').value.trim().replace(/\s+/g,' '),pw=$('#apw').value;
+  if(n.length<2){amsg('İsim en az 2 karakter olmalı');return}
+  if(pw.length<6){amsg('Şifre en az 6 karakter olmalı');return}
+  amsg('Kayıt yapılıyor…');
+  try{
+    const r=await fetch(CFG.url+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.anon,Authorization:'Bearer '+CFG.anon},body:JSON.stringify({name:n,password:pw})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){amsg(j.error||'Kayıt başarısız');return}
+    await doLogin(n,pw);
+  }catch(e){amsg('Sunucuya ulaşılamadı: '+(e.message||e))}
+};
 $('#alo').onclick=async()=>{if(sb)await sb.auth.signOut();$('#au').hidden=true};
 
 /* ---------- günlük ---------- */
@@ -787,7 +862,7 @@ function addNote(n){
 }
 function setView(v){
   VIEW=v;$('#vt').hidden=v!=='t';$('#vj').hidden=v!=='j';$('#vm').hidden=v!=='m';
-  chips($('#nav'),[['Zamanlayıcı','t'],['Günlük','j'],['Ortak','m']],x=>x===VIEW,setView);
+  chips($('#nav'),[['Zamanlayıcı','t'],['Günlük','j'],['Gruplar','m']],x=>x===VIEW,setView);
   if(v==='j'){renderCal();renderDay()}
   if(v==='m'){renderTeam();if(CL.ok)loadTeam()}
 }
