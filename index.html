@@ -270,7 +270,8 @@ button.warn{border-color:rgba(248,113,113,.45);color:#fca5a5;font-size:12px;alig
     </div>
     <div class="col" id="aout" hidden>
       <p class="hint" id="aww"></p>
-      <a class="yt" id="acal" href="#">Apple Takvim’e abone ol (webcal) ↗</a>
+      <a class="yt" id="acal" href="#">Apple Takvim’e abone ol ↗</a>
+      <a class="yt" id="agcal" href="#" target="_blank" rel="noopener noreferrer">Google Takvim’e ekle ↗</a>
       <p class="hint" id="acu"></p>
       <button id="alo">Çıkış yap</button>
     </div>
@@ -690,8 +691,8 @@ $('#me').onclick=()=>{
   $('#ain').hidden=li;$('#aout').hidden=!li;$('#ah').textContent=li?'Hesabım':'Giriş yap';$('#amsg').textContent=sb?'':'Sunucu ayarlı değil (config.js).';
   if(li){
     $('#aww').textContent=CL.email||'';const a=$('#acal');
-    if(CL.token){const u=new URL(CFG.url).host+'/functions/v1/calendar?token='+CL.token;a.href='webcal://'+u;a.hidden=false;$('#acu').textContent='https://'+u}
-    else{a.hidden=true;$('#acu').textContent=''}
+    if(CL.token){const u=new URL(CFG.url).host+'/functions/v1/calendar?token='+CL.token;a.href='webcal://'+u;a.hidden=false;const g=$('#agcal');g.href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent('webcal://'+u);g.hidden=false;$('#acu').textContent='https://'+u}
+    else{a.hidden=true;$('#agcal').hidden=true;$('#acu').textContent=''}
   }
   $('#au').hidden=false;
 };
@@ -703,6 +704,7 @@ $('#asu').onclick=async()=>{
   if(r.error){$('#amsg').textContent=r.error.message;return}
   if(r.data.session)$('#au').hidden=true;else $('#amsg').textContent='Kayıt tamam. E-postana gelen onay bağlantısına tıkla, sonra giriş yap.';
 };
+$('#agg').hidden=!CFG.google;
 $('#agg').onclick=()=>{if(sb)sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})};
 $('#alo').onclick=async()=>{if(sb)await sb.auth.signOut();$('#au').hidden=true};
 
