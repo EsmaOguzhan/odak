@@ -129,8 +129,17 @@ button.warn{border-color:rgba(248,113,113,.45);color:#fca5a5;font-size:12px;alig
 .en small,#tl>small{color:var(--muted);font-size:12px}
 .pr{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
 .pr small{color:var(--muted);font-size:12px}
+.dtw{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:var(--rad,12px)}
+.dt{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.dt th,.dt td{padding:7px 10px;text-align:center;border-bottom:1px solid var(--line)}
+.dt th{color:var(--muted);font-weight:600}
+.dt th:first-child,.dt td:first-child{position:sticky;left:0;text-align:left;background:var(--bg);z-index:1}
+.dt tr:last-child td{border-bottom:0}
+.dt .tt{font-weight:600}
+.gc details>summary{cursor:pointer;color:var(--a3);font-size:13px;padding:8px 0;list-style:none}
+.gc details>summary::-webkit-details-marker{display:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px;box-shadow:0 0 8px #34d399;vertical-align:middle}
-.gc{border:1px solid var(--line);border-radius:var(--brad,14px);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.gc{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .gc .gh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .gc code{font-size:13px;letter-spacing:.12em;color:var(--a3)}
 #vm input{flex:1;min-width:0;font:inherit;color:var(--fg);background:rgba(var(--ar),.08);border:1px solid var(--line);border-radius:var(--rad,12px);padding:9px 12px}
@@ -716,13 +725,13 @@ async function start(){
   if(!sb){$('#me').textContent='Yerel mod';return}
   sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>onSession(s),0)});
 }
-let GR=null,gBusy=false;
+let GR=null,gBusy=false;const GD={},GO={};
 async function loadGroups(){
   if(!sb||!CL.ok||gBusy)return;gBusy=true;
   try{
     const g=await sb.rpc('my_groups');if(g.error)throw g.error;
-    const res=await Promise.all(g.data.map(x=>sb.rpc('group_totals',{p_group:x.id})));
-    GR=g.data.map((x,i)=>({g:x,rows:res[i].error?[]:res[i].data}));renderTeam();
+    const [res,dl]=await Promise.all([Promise.all(g.data.map(x=>sb.rpc('group_totals',{p_group:x.id}))),Promise.all(g.data.map(x=>sb.rpc('group_daily',{p_group:x.id,p_days:GD[x.id]||14})))]);
+    GR=g.data.map((x,i)=>({g:x,rows:res[i].error?[]:res[i].data,daily:dl[i].error?[]:dl[i].data}));renderTeam();
   }catch(e){$('#gmsg').textContent='Gruplar okunamadı: '+(e.message||e)}
   gBusy=false;
 }
@@ -757,8 +766,35 @@ function renderTeam(){
       w.className='pb';bar.style.width=Math.round(r.total_minutes/max*100)+'%';w.appendChild(bar);
       row.append(nm,s2,w);c.appendChild(row);
     });
+    c.appendChild(dailyBox(g,r=>r,rs));
     el.appendChild(c);
   });
+}
+function dailyBox(g,_,rs){
+  const d=document.createElement('details');d.open=!!GO[g.id];d.ontoggle=()=>{GO[g.id]=d.open};
+  const sm=document.createElement('summary');sm.textContent='Gün gün çalışma';d.appendChild(sm);
+  const item=GR.find(x=>x.g.id===g.id),rows=(item&&item.daily)||[];
+  if(!rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Henüz veri yok.';d.appendChild(p);return d}
+  const users=[],seen={};rows.forEach(r=>{if(!seen[r.user_id]){seen[r.user_id]=1;users.push({id:r.user_id,name:r.display_name||'Kişi'})}});
+  users.sort((a,b)=>(a.id===CL.uid?-1:b.id===CL.uid?1:a.name.localeCompare(b.name,'tr')));
+  const days=[];rows.forEach(r=>{if(days.indexOf(r.day)<0)days.push(r.day)});
+  const val={};let max=1;rows.forEach(r=>{const m=+r.minutes;val[r.day+'|'+r.user_id]=m;if(m>max)max=m});
+  const tb=document.createElement('table');tb.className='dt';
+  const hd=tb.createTHead().insertRow();
+  ['Gün'].concat(users.map(u=>u.name+(u.id===CL.uid?' (sen)':'')),['Toplam']).forEach(t=>{const th=document.createElement('th');th.textContent=t;hd.appendChild(th)});
+  const body=tb.createTBody();
+  days.forEach((day,i)=>{
+    const tr=body.insertRow(),c0=tr.insertCell();
+    c0.textContent=i===0?'Bugün':new Date(day+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'short'});
+    let tot=0;
+    users.forEach(u=>{const m=val[day+'|'+u.id]||0;tot+=m;const td=tr.insertCell();
+      if(m>0){td.textContent=fmtH(m*60);td.style.background='rgba(var(--ar),'+(0.12+0.5*m/max).toFixed(2)+')'}else{td.textContent='–';td.style.color='var(--muted)'}});
+    const tt=tr.insertCell();tt.className='tt';tt.textContent=tot>0?fmtH(tot*60):'–';
+  });
+  const tw=document.createElement('div');tw.className='dtw';tw.appendChild(tb);d.appendChild(tw);
+  const n=GD[g.id]||14,more=document.createElement('button');more.textContent=n>14?'Son 14 gün':'Son 30 gün';more.style.marginTop='8px';
+  more.onclick=()=>{GD[g.id]=n>14?14:30;GO[g.id]=true;loadGroups()};d.appendChild(more);
+  return d;
 }
 async function gAct(fn,args,ok){
   $('#gmsg').textContent='';const r=await sb.rpc(fn,args);
