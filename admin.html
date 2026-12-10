@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Odak · Yönetici</title>
+<style>
+:root{--bg:#07060d;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.1);--fg:#ece9f7;--muted:#9a95b5;--a:#a855f7;--a2:#7c3aed;--a3:#c4a5ff;--ok:#34d399}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(900px 500px at 15% -10%,rgba(124,58,237,.32),transparent 60%),radial-gradient(700px 500px at 100% 0,rgba(168,85,247,.2),transparent 55%),var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.01em}
+h1 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+button,input{font:inherit;color:var(--fg)}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+button:hover{border-color:var(--a)}
+button.pri{background:linear-gradient(135deg,var(--a2),var(--a));border-color:transparent;font-weight:600}
+input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--a3);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(10px)}
+#login{max-width:420px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
+#login p{margin:0;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.st b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.st span{color:var(--muted);font-size:12px}
+.tools{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tools input{flex:1;min-width:180px;max-width:360px}
+.muted{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;border-radius:14px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none;position:sticky;top:0;background:#120f20}
+th:hover{color:var(--a3)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(168,85,247,.08)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:6px}
+.zero{color:var(--muted)}
+.err{color:#fda4af;min-height:1.2em;margin:0}
+#app{display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="login" hidden>
+    <h1>Odak · Yönetici</h1>
+    <p>Yönetici anahtarını gir. Tarayıcında hatırlanır.</p>
+    <input id="key" type="password" autocomplete="off" placeholder="Yönetici anahtarı" aria-label="Yönetici anahtarı">
+    <div class="row"><button class="pri" id="go">Giriş</button></div>
+    <p class="err" id="lerr"></p>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <h1>Odak · Yönetici<small id="upd"></small></h1>
+      <div class="row"><button id="rf">Yenile</button><button id="out">Çıkış</button></div>
+    </header>
+    <div class="stats">
+      <div class="card st"><b id="s1">0</b><span>Kayıtlı kişi</span></div>
+      <div class="card st"><b id="s2">0</b><span>Bugün çalışan</span></div>
+      <div class="card st"><b id="s3">0</b><span>Şu an çalışıyor</span></div>
+      <div class="card st"><b id="s4">0</b><span>Toplam seans</span></div>
+      <div class="card st"><b id="s5">0</b><span>Toplam çalışma</span></div>
+    </div>
+    <div class="card">
+      <div class="tools">
+        <input id="q" type="search" placeholder="İsim ara" aria-label="İsim ara">
+        <span class="muted" id="cnt"></span>
+      </div>
+      <div class="tw" style="margin-top:10px"><table>
+        <thead><tr id="hd"></tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+    </div>
+    <p class="err" id="err"></p>
+    <p class="muted">Bu sayfa her 30 saniyede yenilenir. Saatler Türkiye saatidir. Yalnızca süreler ve tarihler görünür, günlük notları ve seans ayrıntıları burada yoktur.</p>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),CFG=window.ODAK_CONFIG||{};
+const KEYSTORE='odak:adminkey';
+let DATA=[],SORT={k:'created_at',d:-1},timer=0;
+const COLS=[['display_name','İsim',0],['created_at','Kayıt',0],['last_sign_in','Son giriş',0],['last_session','Son çalışma',0],['sessions','Seans',1],['today_minutes','Bugün',1],['week_minutes','Hafta',1],['total_minutes','Toplam',1]];
+const fmtM=m=>{m=Math.round(+m||0);const h=Math.floor(m/60);return h?h+' sa '+(m%60)+' dk':m+' dk'};
+const fmtD=s=>s?new Date(s).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'–';
+const getKey=()=>{try{return localStorage.getItem(KEYSTORE)||''}catch(e){return''}};
+const setKey=k=>{try{k?localStorage.setItem(KEYSTORE,k):localStorage.removeItem(KEYSTORE)}catch(e){}};
+
+async function load(key){
+  const r=await fetch(CFG.url+'/rest/v1/rpc/admin_overview',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.anon,Authorization:'Bearer '+CFG.anon},body:JSON.stringify({p_key:key})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=new Error((j&&j.message)||'Hata');e.denied=/yetkisiz/.test(e.message);throw e}
+  return j;
+}
+function show(loggedIn){$('#login').hidden=loggedIn;$('#app').hidden=!loggedIn}
+async function refresh(){
+  const key=getKey();if(!key){show(false);return}
+  try{
+    DATA=await load(key);$('#err').textContent='';show(true);render();
+    $('#upd').textContent='· '+new Date().toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'})+' güncellendi';
+  }catch(e){
+    if(e.denied){setKey('');show(false);$('#lerr').textContent='Anahtar yanlış.';clearInterval(timer);timer=0}
+    else{$('#err').textContent='Veri alınamadı: '+e.message}
+  }
+}
+function render(){
+  const q=$('#q').value.trim().toLowerCase();
+  const rows=DATA.filter(r=>!q||(r.display_name||'').toLowerCase().includes(q));
+  rows.sort((a,b)=>{let x=a[SORT.k],y=b[SORT.k];if(typeof x==='string'&&SORT.k!=='created_at'&&SORT.k!=='last_sign_in'&&SORT.k!=='last_session')return SORT.d*(x||'').localeCompare(y||'','tr');
+    if(x==null)return 1;if(y==null)return -1;if(typeof x==='string'){x=Date.parse(x);y=Date.parse(y)}return SORT.d*((+x)-(+y))});
+  $('#s1').textContent=DATA.length;
+  $('#s2').textContent=DATA.filter(r=>+r.today_minutes>0).length;
+  $('#s3').textContent=DATA.filter(r=>r.live).length;
+  $('#s4').textContent=DATA.reduce((t,r)=>t+(+r.sessions||0),0);
+  $('#s5').textContent=fmtM(DATA.reduce((t,r)=>t+(+r.total_minutes||0),0));
+  $('#cnt').textContent=rows.length+' / '+DATA.length+' kişi';
+  const hd=$('#hd');hd.innerHTML='';
+  COLS.forEach(([k,t,n])=>{const th=document.createElement('th');th.textContent=t+(SORT.k===k?(SORT.d>0?' ▲':' ▼'):'');if(n)th.className='num';th.onclick=()=>{SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:n||k!=='display_name'?-1:1};render()};hd.appendChild(th)});
+  const tb=$('#tb');tb.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr'),c0=tr.insertCell();
+    if(r.live){const d=document.createElement('span');d.className='dot';d.title='Şu an çalışıyor';c0.appendChild(d)}
+    c0.appendChild(document.createTextNode(r.display_name||'(isimsiz)'));
+    [fmtD(r.created_at),fmtD(r.last_sign_in),fmtD(r.last_session)].forEach(t=>tr.insertCell().textContent=t);
+    [[r.sessions,v=>String(v)],[r.today_minutes,fmtM],[r.week_minutes,fmtM],[r.total_minutes,fmtM]].forEach(([v,f])=>{const td=tr.insertCell();td.className='num'+(+v?'':' zero');td.textContent=+v?f(v):'–'});
+    tb.appendChild(tr);
+  });
+}
+async function login(){
+  const k=$('#key').value.trim();if(!k)return;
+  $('#lerr').textContent='Kontrol ediliyor…';setKey(k);$('#key').value='';
+  await refresh();
+  if(!getKey())return;
+  if(!timer)timer=setInterval(()=>{if(!document.hidden)refresh()},30000);
+}
+$('#go').onclick=login;$('#key').onkeydown=e=>{if(e.key==='Enter')login()};
+$('#rf').onclick=refresh;$('#q').oninput=render;
+$('#out').onclick=()=>{setKey('');clearInterval(timer);timer=0;DATA=[];show(false);$('#lerr').textContent=''};
+if(!CFG.url){show(false);$('#lerr').textContent='config.js bulunamadı.'}
+else if(getKey()){refresh().then(()=>{if(getKey()&&!timer)timer=setInterval(()=>{if(!document.hidden)refresh()},30000)})}
+else show(false);
+</script>
+</body>
+</html>

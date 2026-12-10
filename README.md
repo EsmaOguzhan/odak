@@ -23,3 +23,6 @@ Klasör düz statik bir site, build gerekmez. Vercel, Netlify ya da Cloudflare P
 - Giriş yalnızca kullanıcı adı ve şifre ile yapılır. `signup` Edge Function'ı isimden sahte bir e-posta türetip onaylı hesap açar (kaynak: `supabase/functions/signup/index.ts`).
 - Gruplar `create_group`, `join_group`, `leave_group`, `my_groups`, `group_totals` SQL fonksiyonlarıyla çalışır; tablolara doğrudan erişim kapalıdır.
 - Şifre sıfırlama yoktur (e-posta olmadığı için). Şifreyi unutan yeni isimle kayıt olur.
+
+## Yönetici sayfası
+`admin.html` (sitenin `/admin.html` adresi) kayıtlı herkesi, kayıt/son giriş tarihini ve çalışma sürelerini gösterir. Giriş, yalnızca sahibinin bildiği bir yönetici anahtarıyla yapılır. Anahtarın SHA-256 özeti veritabanında (`admin_secret`) durur, anahtarın kendisi kodda yoktur. Veriyi `admin_overview(p_key)` fonksiyonu verir. Yanlış anahtarda hata döner ve 1,5 sn bekletir.
